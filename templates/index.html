@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Expense App</title>
+<style>
+body { font-family: Arial; padding: 20px; background: #f2f2f2; }
+select, input, button { padding: 10px; margin: 5px; width: 100%; }
+.card { background: white; padding: 10px; margin-top: 10px; border-radius: 10px; }
+</style>
+</head>
+
+<body>
+
+<h2>💰 Family Expense Tracker</h2>
+
+<h3 id="total">Total: ₹0</h3>
+
+<select id="name"></select>
+<select id="category"></select>
+<input id="amount" placeholder="Amount">
+<input id="notes" placeholder="Notes">
+
+<button onclick="addExpense()">Add Expense</button>
+
+<h3>📊 Expenses</h3>
+<div id="list"></div>
+
+<script>
+
+// LOAD USERS + CATEGORY
+function loadMeta() {
+    fetch('/meta')
+    .then(res => res.json())
+    .then(data => {
+        let userHTML = '';
+        data.users.forEach(u => userHTML += `<option>${u}</option>`);
+        document.getElementById('name').innerHTML = userHTML;
+
+        let catHTML = '';
+        data.categories.forEach(c => catHTML += `<option>${c}</option>`);
+        document.getElementById('category').innerHTML = catHTML;
+    });
+}
+
+// ADD
+function addExpense() {
+    fetch('/add_expense', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            name: document.getElementById('name').value,
+            amount: document.getElementById('amount').value,
+            category: document.getElementById('category').value,
+            notes: document.getElementById('notes').value
+        })
+    }).then(() => {
+        loadExpenses();
+        loadTotal();
+    });
+}
+
+// LOAD EXPENSES
+function loadExpenses() {
+    fetch('/get_expenses')
+    .then(res => res.json())
+    .then(data => {
+        let html = '';
+        data.forEach(e => {
+            html += `<div class="card">
+                <b>${e[1]}</b> - ₹${e[2]}<br>
+                ${e[3]} | ${e[4]}<br>
+                <button onclick="deleteExpense(${e[0]})">Delete</button>
+            </div>`;
+        });
+        document.getElementById('list').innerHTML = html;
+    });
+}
+
+// DELETE
+function deleteExpense(id) {
+    fetch(`/delete/${id}`, {method: 'DELETE'})
+    .then(() => {
+        loadExpenses();
+        loadTotal();
+    });
+}
+
+// MONTHLY TOTAL
+function loadTotal() {
+    fetch('/monthly_total')
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('total').innerText = "Total: ₹" + data.total;
+    });
+}
+
+// INIT
+loadMeta();
+loadExpenses();
+loadTotal();
+
+</script>
+
+</body>
+</html>
